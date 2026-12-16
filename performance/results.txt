@@ -1,0 +1,265 @@
+Timing is off.
+Pager usage is off.
+DROP INDEX
+DROP INDEX
+DROP INDEX
+ANALYZE
+################ AVANT INDEX ################
+--- Q1 : tableau de bord logistique — commandes à livrer à Constantine en juin 2026
+                                                                                       QUERY PLAN                                                                                        
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Gather Merge  (cost=47494.57..47795.52 rows=2584 width=29) (actual time=66.968..69.419 rows=2605.00 loops=1)
+   Workers Planned: 2
+   Workers Launched: 2
+   Buffers: shared hit=5141 read=34064
+   ->  Sort  (cost=46494.55..46497.24 rows=1077 width=29) (actual time=62.954..63.065 rows=868.33 loops=3)
+         Sort Key: order_date
+         Sort Method: quicksort  Memory: 78kB
+         Buffers: shared hit=5141 read=34064
+         Worker 0:  Sort Method: quicksort  Memory: 63kB
+         Worker 1:  Sort Method: quicksort  Memory: 73kB
+         ->  Parallel Seq Scan on orders  (cost=0.00..46440.31 rows=1077 width=29) (actual time=20.394..61.987 rows=868.33 loops=3)
+               Filter: ((order_date >= '2026-06-01 00:00:00'::timestamp without time zone) AND (order_date < '2026-07-01 00:00:00'::timestamp without time zone) AND (ship_wilaya = 25))
+               Rows Removed by Filter: 332466
+               Buffers: shared hit=5067 read=34064
+ Planning:
+   Buffers: shared hit=55 read=3
+ Planning Time: 0.524 ms
+ Execution Time: 69.680 ms
+(18 rows)
+
+--- Q2 : marketing — commandes de la campagne flash_aid passées depuis l'application mobile (JSONB)
+                                                          QUERY PLAN                                                          
+------------------------------------------------------------------------------------------------------------------------------
+ Gather  (cost=1000.00..45455.53 rows=1036 width=20) (actual time=23.132..139.597 rows=1135.00 loops=1)
+   Workers Planned: 2
+   Workers Launched: 2
+   Buffers: shared hit=5360 read=33771
+   ->  Parallel Seq Scan on orders  (cost=0.00..44351.93 rows=432 width=20) (actual time=20.159..134.147 rows=378.33 loops=3)
+         Filter: (metadata @> '{"channel": "mobile_app", "campaign": "flash_aid"}'::jsonb)
+         Rows Removed by Filter: 332956
+         Buffers: shared hit=5360 read=33771
+ Planning:
+   Buffers: shared hit=3
+ Planning Time: 0.070 ms
+ Execution Time: 139.751 ms
+(12 rows)
+
+--- Q3 : fiche vendeur — historique des ventes du produit 4242 (order_items -> orders)
+                                                                  QUERY PLAN                                                                  
+----------------------------------------------------------------------------------------------------------------------------------------------
+ Gather Merge  (cost=30341.26..30353.02 rows=101 width=20) (actual time=71.358..72.738 rows=35.00 loops=1)
+   Workers Planned: 2
+   Workers Launched: 2
+   Buffers: shared hit=504 read=15596
+   ->  Sort  (cost=29341.23..29341.34 rows=42 width=20) (actual time=67.790..67.793 rows=11.67 loops=3)
+         Sort Key: o.order_date DESC
+         Sort Method: quicksort  Memory: 25kB
+         Buffers: shared hit=504 read=15596
+         Worker 0:  Sort Method: quicksort  Memory: 25kB
+         Worker 1:  Sort Method: quicksort  Memory: 25kB
+         ->  Nested Loop  (cost=0.42..29340.10 rows=42 width=20) (actual time=4.099..67.739 rows=11.67 loops=3)
+               Buffers: shared hit=490 read=15596
+               ->  Parallel Seq Scan on order_items oi  (cost=0.00..28944.86 rows=47 width=16) (actual time=3.537..67.138 rows=13.33 loops=3)
+                     Filter: (product_id = 4242)
+                     Rows Removed by Filter: 833322
+                     Buffers: shared hit=351 read=15573
+               ->  Index Scan using orders_pkey on orders o  (cost=0.42..8.41 rows=1 width=12) (actual time=0.037..0.037 rows=0.88 loops=40)
+                     Index Cond: (order_id = oi.order_id)
+                     Filter: ((status)::text <> 'cancelled'::text)
+                     Rows Removed by Filter: 0
+                     Index Searches: 40
+                     Buffers: shared hit=139 read=23
+ Planning:
+   Buffers: shared hit=81 read=6
+ Planning Time: 0.506 ms
+ Execution Time: 72.782 ms
+(26 rows)
+
+--- Coût d'écriture AVANT : 3 insertions de 50 000 commandes (annulées par ROLLBACK)
+BEGIN
+                                                      QUERY PLAN                                                       
+-----------------------------------------------------------------------------------------------------------------------
+ Insert on orders  (cost=0.00..2625.00 rows=0 width=0) (actual rows=0.00 loops=1)
+   Buffers: shared hit=302383 read=784 dirtied=3153 written=229
+   ->  Subquery Scan on "*SELECT*"  (cost=0.00..2625.00 rows=50000 width=158) (actual rows=50000.00 loops=1)
+         Buffers: shared hit=50010 read=4 dirtied=1
+         ->  Function Scan on generate_series  (cost=0.00..1500.00 rows=50000 width=40) (actual rows=50000.00 loops=1)
+ Planning:
+   Buffers: shared hit=14 read=4
+ Planning Time: 0.118 ms
+ Trigger for constraint orders_customer_id_fkey: calls=50000
+ Trigger for constraint orders_ship_wilaya_fkey: calls=50000
+ Trigger for constraint orders_coupon_id_fkey: calls=50000
+ Execution Time: 969.593 ms
+(12 rows)
+
+ROLLBACK
+BEGIN
+                                                      QUERY PLAN                                                       
+-----------------------------------------------------------------------------------------------------------------------
+ Insert on orders  (cost=0.00..2625.00 rows=0 width=0) (actual rows=0.00 loops=1)
+   Buffers: shared hit=302367 read=770 dirtied=907 written=137
+   ->  Subquery Scan on "*SELECT*"  (cost=0.00..2625.00 rows=50000 width=158) (actual rows=50000.00 loops=1)
+         Buffers: shared hit=50000
+         ->  Function Scan on generate_series  (cost=0.00..1500.00 rows=50000 width=40) (actual rows=50000.00 loops=1)
+ Planning Time: 0.087 ms
+ Trigger for constraint orders_customer_id_fkey: calls=50000
+ Trigger for constraint orders_ship_wilaya_fkey: calls=50000
+ Trigger for constraint orders_coupon_id_fkey: calls=50000
+ Execution Time: 972.455 ms
+(10 rows)
+
+ROLLBACK
+BEGIN
+                                                      QUERY PLAN                                                       
+-----------------------------------------------------------------------------------------------------------------------
+ Insert on orders  (cost=0.00..2625.00 rows=0 width=0) (actual rows=0.00 loops=1)
+   Buffers: shared hit=302363 read=765 dirtied=906 written=137
+   ->  Subquery Scan on "*SELECT*"  (cost=0.00..2625.00 rows=50000 width=158) (actual rows=50000.00 loops=1)
+         Buffers: shared hit=50000
+         ->  Function Scan on generate_series  (cost=0.00..1500.00 rows=50000 width=40) (actual rows=50000.00 loops=1)
+ Planning Time: 0.055 ms
+ Trigger for constraint orders_customer_id_fkey: calls=50000
+ Trigger for constraint orders_ship_wilaya_fkey: calls=50000
+ Trigger for constraint orders_coupon_id_fkey: calls=50000
+ Execution Time: 1021.977 ms
+(10 rows)
+
+ROLLBACK
+################ CRÉATION DES INDEX ################
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+VACUUM
+################ APRÈS INDEX ################
+--- Q1 après
+                                                                                         QUERY PLAN                                                                                          
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=8214.82..8221.13 rows=2527 width=29) (actual time=32.786..32.929 rows=2605.00 loops=1)
+   Sort Key: order_date
+   Sort Method: quicksort  Memory: 237kB
+   Buffers: shared hit=474 read=1990 written=682
+   ->  Bitmap Heap Scan on orders  (cost=72.64..8072.00 rows=2527 width=29) (actual time=0.869..31.699 rows=2605.00 loops=1)
+         Recheck Cond: ((ship_wilaya = 25) AND (order_date >= '2026-06-01 00:00:00'::timestamp without time zone) AND (order_date < '2026-07-01 00:00:00'::timestamp without time zone))
+         Heap Blocks: exact=2448
+         Buffers: shared hit=474 read=1990 written=682
+         ->  Bitmap Index Scan on idx_orders_wilaya_date  (cost=0.00..72.01 rows=2527 width=0) (actual time=0.376..0.377 rows=2605.00 loops=1)
+               Index Cond: ((ship_wilaya = 25) AND (order_date >= '2026-06-01 00:00:00'::timestamp without time zone) AND (order_date < '2026-07-01 00:00:00'::timestamp without time zone))
+               Index Searches: 1
+               Buffers: shared hit=3 read=13
+ Planning:
+   Buffers: shared hit=52
+ Planning Time: 0.256 ms
+ Execution Time: 33.073 ms
+(16 rows)
+
+--- Q2 après
+                                                               QUERY PLAN                                                                
+-----------------------------------------------------------------------------------------------------------------------------------------
+ Bitmap Heap Scan on orders  (cost=363.63..426.86 rows=16 width=20) (actual time=3.390..15.772 rows=1135.00 loops=1)
+   Recheck Cond: (metadata @> '{"channel": "mobile_app", "campaign": "flash_aid"}'::jsonb)
+   Heap Blocks: exact=1103
+   Buffers: shared hit=498 read=757 written=242
+   ->  Bitmap Index Scan on idx_orders_metadata_gin  (cost=0.00..363.62 rows=16 width=0) (actual time=3.181..3.182 rows=1135.00 loops=1)
+         Index Cond: (metadata @> '{"channel": "mobile_app", "campaign": "flash_aid"}'::jsonb)
+         Index Searches: 1
+         Buffers: shared hit=152
+ Planning:
+   Buffers: shared hit=11 read=1 written=1
+ Planning Time: 0.238 ms
+ Execution Time: 15.900 ms
+(12 rows)
+
+--- Q3 après
+                                                                 QUERY PLAN                                                                 
+--------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=1371.72..1371.97 rows=101 width=20) (actual time=1.277..1.279 rows=35.00 loops=1)
+   Sort Key: o.order_date DESC
+   Sort Method: quicksort  Memory: 26kB
+   Buffers: shared hit=134 read=69 written=32
+   ->  Nested Loop  (cost=5.72..1368.36 rows=101 width=20) (actual time=0.215..1.255 rows=35.00 loops=1)
+         Buffers: shared hit=134 read=69 written=32
+         ->  Bitmap Heap Scan on order_items oi  (cost=5.30..426.52 rows=112 width=16) (actual time=0.178..0.806 rows=40.00 loops=1)
+               Recheck Cond: (product_id = 4242)
+               Heap Blocks: exact=40
+               Buffers: shared read=43 written=20
+               ->  Bitmap Index Scan on idx_items_product  (cost=0.00..5.27 rows=112 width=0) (actual time=0.043..0.043 rows=40.00 loops=1)
+                     Index Cond: (product_id = 4242)
+                     Index Searches: 1
+                     Buffers: shared read=3 written=2
+         ->  Index Scan using orders_pkey on orders o  (cost=0.42..8.41 rows=1 width=12) (actual time=0.010..0.010 rows=0.88 loops=40)
+               Index Cond: (order_id = oi.order_id)
+               Filter: ((status)::text <> 'cancelled'::text)
+               Rows Removed by Filter: 0
+               Index Searches: 40
+               Buffers: shared hit=134 read=26 written=12
+ Planning:
+   Buffers: shared hit=36 read=6 written=4
+ Planning Time: 0.380 ms
+ Execution Time: 1.384 ms
+(24 rows)
+
+--- Coût d'écriture APRÈS (B-tree composite + GIN sur orders)
+BEGIN
+                                                      QUERY PLAN                                                       
+-----------------------------------------------------------------------------------------------------------------------
+ Insert on orders  (cost=0.00..2625.00 rows=0 width=0) (actual rows=0.00 loops=1)
+   Buffers: shared hit=553668 read=112 dirtied=625 written=549
+   ->  Subquery Scan on "*SELECT*"  (cost=0.00..2625.00 rows=50000 width=158) (actual rows=50000.00 loops=1)
+         Buffers: shared hit=50000 dirtied=1
+         ->  Function Scan on generate_series  (cost=0.00..1500.00 rows=50000 width=40) (actual rows=50000.00 loops=1)
+ Planning Time: 0.054 ms
+ Trigger for constraint orders_customer_id_fkey: calls=50000
+ Trigger for constraint orders_ship_wilaya_fkey: calls=50000
+ Trigger for constraint orders_coupon_id_fkey: calls=50000
+ Execution Time: 1309.360 ms
+(10 rows)
+
+ROLLBACK
+BEGIN
+                                                      QUERY PLAN                                                       
+-----------------------------------------------------------------------------------------------------------------------
+ Insert on orders  (cost=0.00..2625.00 rows=0 width=0) (actual rows=0.00 loops=1)
+   Buffers: shared hit=553681 dirtied=442 written=442
+   ->  Subquery Scan on "*SELECT*"  (cost=0.00..2625.00 rows=50000 width=158) (actual rows=50000.00 loops=1)
+         Buffers: shared hit=50000
+         ->  Function Scan on generate_series  (cost=0.00..1500.00 rows=50000 width=40) (actual rows=50000.00 loops=1)
+ Planning Time: 0.075 ms
+ Trigger for constraint orders_customer_id_fkey: calls=50000
+ Trigger for constraint orders_ship_wilaya_fkey: calls=50000
+ Trigger for constraint orders_coupon_id_fkey: calls=50000
+ Execution Time: 1185.740 ms
+(10 rows)
+
+ROLLBACK
+BEGIN
+                                                      QUERY PLAN                                                       
+-----------------------------------------------------------------------------------------------------------------------
+ Insert on orders  (cost=0.00..2625.00 rows=0 width=0) (actual rows=0.00 loops=1)
+   Buffers: shared hit=556583 dirtied=271 written=271
+   ->  Subquery Scan on "*SELECT*"  (cost=0.00..2625.00 rows=50000 width=158) (actual rows=50000.00 loops=1)
+         Buffers: shared hit=50000
+         ->  Function Scan on generate_series  (cost=0.00..1500.00 rows=50000 width=40) (actual rows=50000.00 loops=1)
+ Planning Time: 0.074 ms
+ Trigger for constraint orders_customer_id_fkey: calls=50000
+ Trigger for constraint orders_ship_wilaya_fkey: calls=50000
+ Trigger for constraint orders_coupon_id_fkey: calls=50000
+ Execution Time: 1188.325 ms
+(10 rows)
+
+ROLLBACK
+################ STOCKAGE (compromis) ################
+          index          | taille  
+-------------------------+---------
+ idx_items_product       | 16 MB
+ idx_orders_metadata_gin | 7944 kB
+ idx_orders_wilaya_date  | 32 MB
+(3 rows)
+
+    table    | taille_table 
+-------------+--------------
+ order_items | 124 MB
+ orders      | 306 MB
+(2 rows)
+

@@ -1,0 +1,52 @@
+
+=== Q1 variantes noir + M ($elemMatch)
+{"_id":20105,"name":"Chemise Ultra 20105","price":614.95,"variants":[{"sku":"SDZ-020105-M-1","size":"M","color":"noir","extra_price":0}]}
+{"_id":10055,"name":"Chemise Premium 10055","price":755.45,"variants":[{"sku":"SDZ-010055-M-1","size":"M","color":"noir","extra_price":0}]}
+{"_id":21365,"name":"Chemise Max 21365","price":894.35,"variants":[{"sku":"SDZ-021365-M-1","size":"M","color":"noir","extra_price":0}]}
+{"_id":5,"name":"Chemise Max 5","price":895.95,"variants":[{"sku":"SDZ-000005-M-1","size":"M","color":"noir","extra_price":0}]}
+{"_id":11315,"name":"Chemise Smart 11315","price":1034.85,"variants":[{"sku":"SDZ-011315-M-1","size":"M","color":"noir","extra_price":0}]}
+
+=== Q2 Lenovo, garantie >= 18 mois
+{"_id":46,"name":"Smartphone Lite 46","price":4142.74,"attributes":{"warranty_months":18},"rating":{"avg":4.25}}
+{"_id":106,"name":"Smartphone Classic 106","price":8894.14,"attributes":{"warranty_months":18},"rating":{"avg":4.25}}
+{"_id":166,"name":"Smartphone Lite 166","price":13645.54,"attributes":{"warranty_months":18},"rating":{"avg":4.25}}
+{"_id":226,"name":"Smartphone Classic 226","price":18396.94,"attributes":{"warranty_months":18},"rating":{"avg":4.25}}
+{"_id":286,"name":"Smartphone Lite 286","price":23148.34,"attributes":{"warranty_months":18},"rating":{"avg":4.25}}
+
+=== Q3 page de recherche Téléphonie ($facet)
+{"tranches_prix":[{"_id":0,"produits":329},{"_id":20000,"produits":337},{"_id":40000,"produits":337},{"_id":60000,"produits":336},{"_id":80000,"produits":328}],"marques":[{"_id":"Samsung","count":834},{"_id":"Lenovo","count":833}],"top_notes":[{"_id":16,"name":"Smartphone Pro 16","rating":{"avg":4.25}},{"_id":46,"name":"Smartphone Lite 46","rating":{"avg":4.25}},{"_id":76,"name":"Smartphone Eco 76","rating":{"avg":4.25}}]}
+
+=== Q4 distribution des notes par catégorie
+{"_id":"Électroménager","n1":0,"n2":0,"n3":834,"n4":0,"n5":1668,"avis":2502,"part_5_etoiles":0.667}
+{"_id":"Sport & loisirs","n1":0,"n2":834,"n3":0,"n4":0,"n5":1668,"avis":2502,"part_5_etoiles":0.667}
+{"_id":"Téléphonie","n1":0,"n2":833,"n3":0,"n4":834,"n5":2499,"avis":4166,"part_5_etoiles":0.6}
+{"_id":"Bébé & jouets","n1":0,"n2":833,"n3":834,"n4":0,"n5":2502,"avis":4169,"part_5_etoiles":0.6}
+{"_id":"Informatique","n1":833,"n2":834,"n3":833,"n4":0,"n5":3333,"avis":5833,"part_5_etoiles":0.571}
+
+=== Q5 couleurs les plus déclinées (mode, $unwind variants)
+{"_id":"bleu","declinaisons":5831,"produits":1666}
+{"_id":"noir","declinaisons":5004,"produits":1668}
+{"_id":"vert","declinaisons":4168,"produits":1667}
+{"_id":"gris","declinaisons":3336,"produits":834}
+{"_id":"blanc","declinaisons":2499,"produits":833}
+{"_id":"rouge","declinaisons":1666,"produits":833}
+
+=== Q6 offre par wilaya des vendeurs
+{"_id":"Alger","produits":3125,"vendeurs":10,"prix_moyen":50058.97,"note_moyenne":3.39}
+{"_id":"Annaba","produits":3125,"vendeurs":10,"prix_moyen":49996.93,"note_moyenne":3.39}
+{"_id":"Batna","produits":3125,"vendeurs":10,"prix_moyen":50027.95,"note_moyenne":3.39}
+{"_id":"Blida","produits":3125,"vendeurs":10,"prix_moyen":49981.42,"note_moyenne":3.8}
+{"_id":"Constantine","produits":3125,"vendeurs":10,"prix_moyen":49965.91,"note_moyenne":3.39}
+{"_id":"Oran","produits":3125,"vendeurs":10,"prix_moyen":50074.48,"note_moyenne":3.8}
+{"_id":"Sétif","produits":3125,"vendeurs":10,"prix_moyen":50012.44,"note_moyenne":3.8}
+{"_id":"Tlemcen","produits":3125,"vendeurs":10,"prix_moyen":50043.46,"note_moyenne":3.8}
+
+=== Q7 recherche texte « huile premium »
+{"_id":16183,"name":"Huile d'olive Premium 16183","price":88031.77,"score":1.25}
+{"_id":20743,"name":"Huile d'olive Premium 20743","price":51138.17,"score":1.25}
+{"_id":17983,"name":"Huile d'olive Premium 17983","price":31573.77,"score":1.25}
+{"_id":18823,"name":"Huile d'olive Premium 18823","price":98093.37,"score":1.25}
+{"_id":6223,"name":"Huile d'olive Premium 6223","price":95299.37,"score":1.25}
+Plan Q1-bis : "IXSCAN" — documents examinés : 834 / renvoyés : 38
+
+=== Q8 badge coup-de-coeur : 834 correspondants, 834 modifiés
